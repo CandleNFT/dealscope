@@ -1,6 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { AnimatedBackground } from "@/components/ui/AnimatedBackground";
+import { ProductCard } from "@/components/ui/ProductCard";
+import { SearchSkeletons } from "@/components/ui/SkeletonLoader";
 
 interface Product {
   product_title: string;
@@ -13,24 +17,6 @@ interface Product {
   delivery_info?: string;
   is_best_seller?: boolean;
   is_available_for_purchase?: boolean;
-}
-
-function StarRating({ rating }: { rating: number }) {
-  return (
-    <div className="flex items-center gap-1">
-      {[1, 2, 3, 4, 5].map((star) => (
-        <svg
-          key={star}
-          className={`w-4 h-4 ${star <= rating ? "text-yellow-400" : "text-gray-600"}`}
-          fill="currentColor"
-          viewBox="0 0 20 20"
-        >
-          <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-        </svg>
-      ))}
-      <span className="text-sm text-gray-400 ml-1">{rating?.toFixed(1) || 'N/A'}</span>
-    </div>
-  );
 }
 
 export default function SearchPage() {
@@ -80,194 +66,250 @@ export default function SearchPage() {
   };
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen relative">
+      <AnimatedBackground />
+      
       {/* Search Header */}
-      <div className="bg-gray-900 border-b border-gray-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <h1 className="text-3xl font-bold mb-6">
-            <span className="bg-gradient-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent">Product Search</span>
-          </h1>
+      <div className="relative pt-28 pb-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="text-center mb-12"
+          >
+            <h1 className="text-4xl sm:text-5xl font-bold mb-4">
+              <span className="gradient-text">Product Search</span>
+            </h1>
+            <p className="text-lg text-muted max-w-xl mx-auto">
+              Search millions of Amazon products with real-time prices and data
+            </p>
+          </motion.div>
           
-          <form onSubmit={handleSearch} className="flex gap-4">
-            <div className="flex-1 relative">
-              <svg
-                className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search Amazon products (e.g., wireless earbuds, gaming mouse)"
-                className="w-full h-14 pl-12 pr-4 rounded-xl bg-gray-800 border border-gray-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all text-white"
+          {/* Search Form */}
+          <motion.form
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
+            onSubmit={handleSearch}
+            className="max-w-4xl mx-auto"
+          >
+            <div className="relative">
+              {/* Glow effect */}
+              <motion.div
+                className="absolute -inset-1 bg-gradient-to-r from-purple-500/50 via-pink-500/50 to-purple-500/50 rounded-2xl blur-xl opacity-50"
+                animate={{ opacity: [0.3, 0.5, 0.3] }}
+                transition={{ duration: 3, repeat: Infinity }}
               />
+              
+              <div className="relative bg-card/80 backdrop-blur-xl border border-white/10 rounded-2xl p-2">
+                <div className="flex flex-col sm:flex-row gap-2">
+                  {/* Main search input */}
+                  <div className="flex-1 relative group">
+                    <svg
+                      className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted group-focus-within:text-purple-400 transition-colors"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Search Amazon products (e.g., wireless earbuds, gaming mouse)"
+                      className="w-full h-14 pl-12 pr-4 rounded-xl bg-white/5 border border-transparent focus:border-purple-500/50 focus:bg-white/10 outline-none transition-all text-white placeholder:text-muted"
+                    />
+                  </div>
+                  
+                  {/* Brand filter */}
+                  <input
+                    type="text"
+                    value={brand}
+                    onChange={(e) => setBrand(e.target.value)}
+                    placeholder="Brand (optional)"
+                    className="w-full sm:w-44 h-14 px-4 rounded-xl bg-white/5 border border-transparent focus:border-purple-500/50 outline-none text-white placeholder:text-muted"
+                  />
+                  
+                  {/* Search button */}
+                  <motion.button
+                    type="submit"
+                    disabled={isSearching}
+                    whileHover={{ scale: isSearching ? 1 : 1.02 }}
+                    whileTap={{ scale: isSearching ? 1 : 0.98 }}
+                    className="h-14 px-8 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 text-white font-semibold disabled:opacity-50 relative overflow-hidden group"
+                  >
+                    {/* Shine effect */}
+                    <motion.span
+                      className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700"
+                    />
+                    
+                    {isSearching ? (
+                      <span className="relative flex items-center gap-2">
+                        <svg className="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                        </svg>
+                        Searching...
+                      </span>
+                    ) : (
+                      <span className="relative">Search</span>
+                    )}
+                  </motion.button>
+                </div>
+              </div>
             </div>
-            <input
-              type="text"
-              value={brand}
-              onChange={(e) => setBrand(e.target.value)}
-              placeholder="Brand filter (optional)"
-              className="w-48 h-14 px-4 rounded-xl bg-gray-800 border border-gray-700 focus:border-blue-500 outline-none text-white"
-            />
-            <button
-              type="submit"
-              disabled={isSearching}
-              className="px-8 h-14 rounded-xl bg-gradient-to-r from-blue-500 to-purple-600 text-white font-semibold hover:opacity-90 transition-opacity disabled:opacity-50"
-            >
-              {isSearching ? (
-                <span className="flex items-center gap-2">
-                  <svg className="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                  </svg>
-                  Searching...
-                </span>
-              ) : (
-                "Search"
-              )}
-            </button>
-          </form>
 
-          {isSearching && searchStatus && (
-            <div className="mt-4 flex items-center gap-2 text-blue-400">
-              <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-              </svg>
-              <span>{searchStatus}</span>
-            </div>
-          )}
+            {/* Search status */}
+            <AnimatePresence>
+              {isSearching && searchStatus && (
+                <motion.div
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  className="mt-4 flex items-center justify-center gap-2 text-purple-400"
+                >
+                  <motion.div
+                    animate={{ rotate: 360 }}
+                    transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+                  >
+                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                    </svg>
+                  </motion.div>
+                  <span>{searchStatus}</span>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </motion.form>
+          
+          {/* Quick search suggestions */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.2 }}
+            className="flex flex-wrap items-center justify-center gap-2 mt-6"
+          >
+            <span className="text-sm text-muted">Popular:</span>
+            {["AirPods Pro", "Gaming Mouse", "Mechanical Keyboard", "4K Monitor"].map((term, i) => (
+              <motion.button
+                key={term}
+                onClick={() => setSearchQuery(term)}
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.3 + i * 0.05 }}
+                className="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-sm text-muted hover:text-white hover:border-purple-500/50 transition-all"
+              >
+                {term}
+              </motion.button>
+            ))}
+          </motion.div>
         </div>
       </div>
 
       {/* Results */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {error && (
-          <div className="bg-red-900/20 border border-red-500/50 rounded-lg p-4 mb-6 text-red-400">
-            {error}
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-24">
+        {/* Error message */}
+        <AnimatePresence>
+          {error && (
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              className="bg-red-500/10 border border-red-500/30 rounded-xl p-4 mb-6 flex items-center gap-3"
+            >
+              <svg className="w-5 h-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
+              <span className="text-red-400">{error}</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Empty state */}
+        {!hasSearched && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="text-center py-20"
+          >
+            <motion.div
+              className="w-32 h-32 mx-auto mb-8 rounded-full bg-gradient-to-br from-purple-500/20 to-pink-500/20 flex items-center justify-center"
+              animate={{ scale: [1, 1.05, 1] }}
+              transition={{ duration: 3, repeat: Infinity }}
+            >
+              <svg className="w-16 h-16 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </motion.div>
+            <h2 className="text-2xl sm:text-3xl font-bold mb-4 text-foreground">Search Amazon Products</h2>
+            <p className="text-muted max-w-md mx-auto mb-6">
+              Enter a keyword to search millions of Amazon products with real prices, ratings, and sales data.
+            </p>
+            <div className="flex items-center justify-center gap-2 text-sm text-muted">
+              <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
+              Powered by BrowserAct • Real-time data • No hallucinations
+            </div>
+          </motion.div>
+        )}
+
+        {/* Loading state */}
+        {isSearching && (
+          <div className="py-8">
+            <SearchSkeletons />
           </div>
         )}
 
-        {!hasSearched ? (
-          <div className="text-center py-16">
-            <div className="w-24 h-24 mx-auto mb-6 rounded-full bg-gray-800 flex items-center justify-center">
-              <svg className="w-12 h-12 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-            </div>
-            <h2 className="text-2xl font-semibold mb-2 text-white">Search Amazon Products</h2>
-            <p className="text-gray-400 max-w-md mx-auto">
-              Enter a keyword to search millions of Amazon products with real prices, ratings, and sales data.
-            </p>
-            <p className="text-gray-500 text-sm mt-4">
-              Powered by BrowserAct • Real-time data • No hallucinations
-            </p>
-          </div>
-        ) : isSearching ? (
-          <div className="text-center py-16">
-            <div className="w-24 h-24 mx-auto mb-6 rounded-full bg-gray-800 flex items-center justify-center">
-              <svg className="animate-spin w-12 h-12 text-blue-500" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-              </svg>
-            </div>
-            <h2 className="text-2xl font-semibold mb-2 text-white">Searching Amazon...</h2>
-            <p className="text-gray-400 max-w-md mx-auto">
-              Scanning real Amazon pages. This takes about 2 minutes.
-            </p>
-          </div>
-        ) : products.length > 0 ? (
+        {/* Results */}
+        {!isSearching && products.length > 0 && (
           <>
-            <div className="flex items-center justify-between mb-6">
-              <p className="text-gray-400">
-                Found <span className="text-white font-medium">{products.length}</span> results for{" "}
-                <span className="text-white font-medium">&quot;{searchQuery}&quot;</span>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="flex items-center justify-between mb-8"
+            >
+              <p className="text-muted">
+                Found <span className="text-foreground font-semibold">{products.length}</span> results for{" "}
+                <span className="text-foreground font-semibold">&quot;{searchQuery}&quot;</span>
               </p>
-            </div>
+              
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-muted">Sort by:</span>
+                <select className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-foreground outline-none focus:border-purple-500/50">
+                  <option>Relevance</option>
+                  <option>Price: Low to High</option>
+                  <option>Price: High to Low</option>
+                  <option>Rating</option>
+                </select>
+              </div>
+            </motion.div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {products.map((product, index) => (
-                <div
-                  key={index}
-                  className="bg-gray-900 border border-gray-800 rounded-xl p-4 hover:border-blue-500/50 transition-all group"
-                >
-                  <div className="relative mb-4">
-                    <div className="w-full h-32 bg-gray-800 rounded-lg flex items-center justify-center">
-                      <span className="text-4xl">📦</span>
-                    </div>
-                    {product.is_best_seller && (
-                      <span className="absolute top-2 left-2 px-2 py-1 rounded bg-orange-500 text-white text-xs font-medium">
-                        Best Seller
-                      </span>
-                    )}
-                    {product.list_price && product.list_price > product.current_price && (
-                      <span className="absolute top-2 right-2 px-2 py-1 rounded bg-green-500 text-white text-xs font-medium">
-                        {Math.round((1 - product.current_price / product.list_price) * 100)}% OFF
-                      </span>
-                    )}
-                  </div>
-
-                  <a 
-                    href={product.product_url} 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="font-medium text-sm line-clamp-2 mb-2 text-white hover:text-blue-400 transition-colors"
-                  >
-                    {product.product_title}
-                  </a>
-
-                  <StarRating rating={product.rating_score} />
-                  <p className="text-xs text-gray-500 mt-1">
-                    {product.review_count?.toLocaleString() || 0} reviews
-                    {product.monthly_sales && ` • ${product.monthly_sales}+ sold/mo`}
-                  </p>
-
-                  <div className="mt-3 flex items-baseline gap-2">
-                    <span className="text-2xl font-bold text-white">${product.current_price?.toFixed(2) || 'N/A'}</span>
-                    {product.list_price && product.list_price > product.current_price && (
-                      <span className="text-sm text-gray-500 line-through">
-                        ${product.list_price.toFixed(2)}
-                      </span>
-                    )}
-                  </div>
-
-                  {product.delivery_info && (
-                    <p className="text-xs text-gray-500 mt-2 line-clamp-1">{product.delivery_info}</p>
-                  )}
-
-                  <div className="mt-4 flex gap-2">
-                    <a 
-                      href={product.product_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex-1 py-2 rounded-lg bg-blue-500/10 text-blue-400 font-medium hover:bg-blue-500 hover:text-white transition-colors text-center text-sm"
-                    >
-                      View on Amazon
-                    </a>
-                    <button className="p-2 rounded-lg bg-gray-800 hover:bg-purple-500 hover:text-white transition-colors text-gray-400">
-                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                      </svg>
-                    </button>
-                  </div>
-                </div>
+                <ProductCard key={index} product={product} index={index} />
               ))}
             </div>
           </>
-        ) : (
-          <div className="text-center py-16">
-            <div className="w-24 h-24 mx-auto mb-6 rounded-full bg-gray-800 flex items-center justify-center">
-              <span className="text-4xl">🔍</span>
+        )}
+
+        {/* No results */}
+        {!isSearching && hasSearched && products.length === 0 && !error && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="text-center py-20"
+          >
+            <div className="w-32 h-32 mx-auto mb-8 rounded-full bg-card flex items-center justify-center">
+              <span className="text-6xl">🔍</span>
             </div>
-            <h2 className="text-2xl font-semibold mb-2 text-white">No Results Found</h2>
-            <p className="text-gray-400 max-w-md mx-auto">
+            <h2 className="text-2xl font-bold mb-4 text-foreground">No Results Found</h2>
+            <p className="text-muted max-w-md mx-auto">
               Try a different search term or remove the brand filter.
             </p>
-          </div>
+          </motion.div>
         )}
       </div>
     </div>
